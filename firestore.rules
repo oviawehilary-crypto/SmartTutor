@@ -1,34 +1,37 @@
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+ rules_version = '2';
+ service cloud.firestore {
+    match /databases/{database}/documents {
+          function signedIn() { return request.auth != null; }
+              function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
 
-    match /users/{docId} {
-      allow read: if isSelf(resource.data.uid);
-      allow create: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.role in ['student','parent','tutor'];
-      allow update: if isSelf(resource.data.uid)
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.role == resource.data.role;
-      allow delete: if false;
+                  match /users/{docId} {
+                          allow read: if isSelf(resource.data.uid);
+                                allow create: if signedIn()
+                                        && request.resource.data.uid == request.auth.uid
+                                                && request.resource.data.role in ['student','parent','tutor'];
+                                                      allow update: if isSelf(resource.data.uid)
+                                                              && request.resource.data.uid == resource.data.uid
+                                                                      && request.resource.data.role == resource.data.role;
+                                                                            allow delete: if false;
+                  }
+                      // Tutor profiles are public only after admin approval. For production,
+                          // create a separate admin custom claim and enforce it in these rules.
+                              match /tutors/{tutorId} {
+                                      allow read: if resource.data.status == 'approved';
+                                            allow write: if false; // Admin-managed via trusted server only.
+                              }
+                                  match /bookings/{bookingId} {
+                                          allow create: if signedIn()
+                                                  && request.resource.data.studentUid == request.auth.uid
+                                                          && request.resource.data.status == 'requested';
+                                                                allow read: if signedIn() &&
+                                                                        (resource.data.studentUid == request.auth.uid ||
+                                                                                 resource.data.tutorUid == request.auth.uid);
+                                                                                       allow update, delete: if false; // Use validated server-side booking actions.
+                                  }
+                                      match /{document=**} { allow read, write: if false; }
     }
-    // Tutor profiles are public only after admin approval. For production,
-    // create a separate admin custom claim and enforce it in these rules.
-    match /tutors/{tutorId} {
-      allow read: if resource.data.status == 'approved';
-      allow write: if false; // Admin-managed via trusted server only.
+ }
+                  }
     }
-    match /bookings/{bookingId} {
-      allow create: if signedIn()
-        && request.resource.data.studentUid == request.auth.uid
-        && request.resource.data.status == 'requested';
-      allow read: if signedIn() &&
-        (resource.data.studentUid == request.auth.uid ||
-         resource.data.tutorUid == request.auth.uid);
-      allow update, delete: if false; // Use validated server-side booking actions.
-    }
-    match /{document=**} { allow read, write: if false; }
-  }
-}
+ }

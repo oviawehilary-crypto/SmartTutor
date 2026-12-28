@@ -1,7 +1,16 @@
  "use client";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { addDoc, collection, onSnapshot, orderBy, query, serverTimestamp } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc
+} from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 
 type Tutor = {id:string; name:string; subjects:string[]; bio:string; hourlyRate:number; level:string; verified?:boolean};
@@ -12,17 +21,83 @@ export default function Home() {
   const [subject,setSubject]=useState(""),[notice,setNotice]=useState("");
   useEffect(()=>onAuthStateChanged(auth,setUser),[]);
   useEffect(()=>onSnapshot(query(collection(db,"tutors"),orderBy("name")),s=>setTutors(s.docs.map(d=>({id:d.id,...d.data()} as Tutor)))),[]);
-  async function account(e:React.FormEvent){e.preventDefault();try{
-    if(mode==="signup"){
-      const cred=await createUserWithEmailAndPassword(auth,email,password);
-      await addDoc(collection(db,"users"),{uid:cred.user.uid,name,email,role,createdAt:serverTimestamp(),status:"pending"});
-      setNotice("Account created. Complete your profile and verification before taking bookings.");
-    } else {await signInWithEmailAndPassword(auth,email,password);setNotice("Signed in successfully.");}
-  }catch(err:any){setNotice(err.message)}}
-  async function book(t:Tutor){if(!user){setNotice("Please create an account or log in before booking.");return}
-    const date=prompt("Enter preferred date and time (West Africa Time):"); if(!date)return;
-    try{await addDoc(collection(db,"bookings"),{studentUid:user.uid,tutorId:t.id,tutorName:t.name,subject:t.subjects?.[0]||"General",requestedDate:date,status:"requested",createdAt:serverTimestamp()});setNotice("Booking request sent. The tutor must accept it before payment.");}
-    catch(e:any){setNotice(e.message)}}
+  async function account(e: React.FormEvent) {
+  e.preventDefault();
+alert("SmartTutor form submitted");
+  try {
+    if (mode === "signup") {
+      const cred = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
+
+      const selectedRole = role === "tutor" ? "student" : role;
+
+      await setDoc(doc(db, "users", cred.user.uid), {
+        uid: cred.user.uid,
+        name,
+        email,
+        role: selectedRole,
+        createdAt: serverTimestamp(),
+        status: role === "tutor"
+          ? "tutor_application_pending"
+          : "active"
+      });
+
+      if (role === "tutor") {
+        await setDoc(doc(db, "tutorApplications", cred.user.uid), {
+          uid: cred.user.uid,
+          name,
+          email,
+          status: "pending",
+          createdAt: serverTimestamp()
+        });
+      }
+
+      setNotice(
+        role === "tutor"
+          ? "Account created. Your tutor application is awaiting approval."
+          : "Account created successfully."
+      );
+
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+      setNotice("Signed in successfully.");
+    }
+
+  } catch (err: any) {
+    setNotice(err.message);
+  }
+}
+
+async function book(t: Tutor) {
+  if (!user) {
+    setNotice("Please create an account or log in before booking.");
+    return;
+  }
+
+  const date = prompt("Enter preferred date and time (West Africa Time):");
+  if (!date) return;
+
+  try {
+    await addDoc(collection(db, "bookings"), {
+      studentUid: user.uid,
+      tutorId: t.id,
+      tutorUid: t.id,
+      tutorName: t.name,
+      subject: t.subjects?.[0] || "General",
+      requestedDate: date,
+      status: "requested",
+      createdAt: serverTimestamp()
+    });
+
+    setNotice("Booking request sent. The tutor must accept it before payment.");
+
+  } catch (err: any) {
+    setNotice(err.message);
+  }
+}
   const shown=tutors.filter(t=>!subject||`${t.name} ${t.subjects?.join(" ")}`.toLowerCase().includes(subject.toLowerCase()));
   return <main>
     <header><a className="brand" href="#">S <b>SmartTutor</b></a><nav><a href="#tutors">Find a tutor</a><a href="#how">How it works</a>{user?<button onClick={()=>signOut(auth)}>Log out</button>:<a href="#account">Join / Log in</a>}</nav></header>
