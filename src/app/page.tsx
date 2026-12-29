@@ -73,7 +73,7 @@ alert("SmartTutor form submitted");
   }
     
 
-}
+
 
 async function book(t: Tutor) {
   if (!user) {
@@ -107,7 +107,7 @@ async function book(t: Tutor) {
     <header><a className="brand" href="#">S <b>SmartTutor</b></a><nav><a href="#tutors">Find a tutor</a><a href="#how">How it works</a>{user?<button onClick={()=>signOut(auth)}>Log out</button>:<a href="#account">Join / Log in</a>}</nav></header>
     <section className="hero"><div><span className="pill">ONLINE LEARNING • NIGERIA FIRST</span><h1>Learn smarter.<br/><em>Go further.</em></h1><p>Connect with tutors, book online lessons and build skills at your own pace.</p><a className="cta" href="#tutors">Explore tutors →</a></div><div className="heroBox"><div className="lesson"><span className="pill">SMART LEARNING</span><h2>Your goals.<br/>Your tutor.<br/>Your pace.</h2><p>Live lessons and recorded learning in one place.</p><div className="numbers"><b>1:1 <small>Support</small></b><b>Any level <small>All ages*</small></b></div><small>*Minors require parent/guardian involvement.</small></div></div></section>
     {notice&&<div className="notice">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
-    <section id="tutors"><div className="sectionTitle"><h2>Find your tutor</h2><p>Search the tutor directory.</p></div><input className="search" placeholder="Search tutor or subject e.g. Mathematics" value={subject} onChange={e=>setSubject(e.target.value)}/><div className="grid">
+    <section id="tutor"><div className="sectionTitle"><h2>Find your tutor</h2><p>Search the tutor directory.</p></div><input className="search" placeholder="Search tutor or subject e.g. Mathematics" value={subject} onChange={e=>setSubject(e.target.value)}/><div className="grid">
       {shown.map(t=><article className="card" key={t.id}><div className="initial">{t.name?.slice(0,1)||"T"}</div><h3>{t.name} {t.verified&&<span className="verified">✓ Verified</span>}</h3><p>{t.subjects?.join(" • ")}</p><p>{t.bio}</p><div className="cardFoot"><b>₦{Number(t.hourlyRate||0).toLocaleString()} / hour</b><button onClick={()=>book(t)}>Request lesson</button></div></article>)}
       {!shown.length&&<p className="muted">No tutor profiles found yet. Add your first tutor in Firestore after verification.</p>}
     </div></section>
