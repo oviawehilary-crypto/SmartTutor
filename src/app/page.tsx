@@ -67,8 +67,12 @@ alert("SmartTutor form submitted");
     }
 
   } catch (err: any) {
-    setNotice(err.message);
+      alert("Firebase error: " + err.message);
+        setNotice(err.message);
+        }
   }
+    
+
 }
 
 async function book(t: Tutor) {
